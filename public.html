@@ -1,0 +1,213 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff8ee">
+<title>Narayan Seva Samiti | Public Account</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#fff8ee;color:#283044;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:linear-gradient(120deg,#ef7947,#eea33c);
+ color:white;padding:28px 18px;text-align:center;
+ border-radius:0 0 26px 26px;
+}
+header h1{margin:0;font-size:27px}
+header p{margin:8px 0 0}
+.container{max-width:850px;margin:20px auto;padding:0 15px}
+.location{text-align:center;color:#777;font-size:14px;margin:15px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{
+ padding:18px 10px;border-radius:17px;
+ background:white;box-shadow:0 3px 15px #0000000b;
+ text-align:center;
+}
+.card small{display:block;color:#777;font-size:12px}
+.card strong{display:block;font-size:clamp(17px,4vw,24px);margin-top:10px;overflow-wrap:anywhere}
+.balance{background:#e4f6e9;border:1px solid #b8e5c5}
+.balance strong{color:#16834b}
+.donation strong{color:#188c65}
+.expense strong{color:#e56c43}
+h2{font-size:19px;margin:27px 0 12px}
+.section{
+ background:white;border-radius:17px;padding:15px;
+ box-shadow:0 3px 15px #0000000b;
+}
+.entry{
+ display:flex;justify-content:space-between;gap:10px;
+ padding:13px 3px;border-bottom:1px solid #eee;
+}
+.entry:last-child{border:0}
+.entry p{margin:5px 0;color:#888;font-size:12px}
+.entry strong{white-space:nowrap}
+.plus{color:#168c60}
+.minus{color:#dd6847}
+.empty{text-align:center;padding:20px;color:#999}
+.status{text-align:center;color:#888;font-size:12px;margin:18px}
+footer{text-align:center;padding:25px 10px;color:#888;font-size:13px}
+footer a{color:#d66b36;text-decoration:none}
+@media(max-width:480px){
+ .cards{gap:7px}
+ .card{padding:15px 5px}
+ .entry{font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <h1>Narayan Seva Samiti</h1>
+ <p>Transparency in Every Rupee ❤️</p>
+</header>
+
+<div class="container">
+
+ <div class="location">
+ 📍 Kandivali East, Mumbai<br>
+ <a href="tel:+918689999619">☎ +91 8689999619</a>
+ </div>
+
+ <div class="cards">
+  <div class="card donation">
+   <small>Total Donations</small>
+   <strong id="donations">₹0</strong>
+  </div>
+  <div class="card expense">
+   <small>Total Expenses</small>
+   <strong id="expenses">₹0</strong>
+  </div>
+  <div class="card balance">
+   <small>Remaining Balance</small>
+   <strong id="balance">₹0</strong>
+  </div>
+ </div>
+
+ <h2>💚 Donations Received</h2>
+ <div class="section" id="donationList">
+  <div class="empty">Loading donations...</div>
+ </div>
+
+ <h2>🧾 Expenses Spent</h2>
+ <div class="section" id="expenseList">
+  <div class="empty">Loading expenses...</div>
+ </div>
+
+ <div class="status" id="status">
+  Connecting to live records...
+ </div>
+</div>
+
+<footer>
+ Narayan Seva Samiti<br>
+ Every contribution matters.
+</footer>
+
+<script>
+const API =
+"https://narayan-seva-sync.swastikpackers0123.workers.dev/data";
+
+const money = value => new Intl.NumberFormat("en-IN",{
+ style:"currency",
+ currency:"INR",
+ maximumFractionDigits:0
+}).format(Number(value)||0);
+
+function dateText(item){
+ const value=item.date||item.createdAt||item.timestamp;
+ if(!value)return "Date not available";
+ const date=new Date(value);
+ return isNaN(date.getTime())?"Date not available":
+ date.toLocaleString("en-IN");
+}
+
+function renderList(elementId,items,type){
+ const box=document.getElementById(elementId);
+ box.replaceChildren();
+
+ if(!items.length){
+  const empty=document.createElement("div");
+  empty.className="empty";
+  empty.textContent="No records yet.";
+  box.append(empty);
+  return;
+ }
+
+ [...items].reverse().forEach(item=>{
+  const row=document.createElement("div");
+  row.className="entry";
+
+  const details=document.createElement("div");
+  const name=document.createElement("b");
+  name.textContent=item.name||item.donorName||
+    (type==="donation"?"Anonymous donor":"Expense");
+
+  const note=document.createElement("p");
+  note.textContent=[
+    item.note||item.shortNote||"",
+    dateText(item),
+    item.paymentMethod||""
+  ].filter(Boolean).join(" • ");
+
+  details.append(name,note);
+
+  const amount=document.createElement("strong");
+  amount.className=type==="donation"?"plus":"minus";
+  amount.textContent=(type==="donation"?"+ ":"− ")+money(item.amount);
+
+  row.append(details,amount);
+  box.append(row);
+ });
+}
+
+async function update(){
+ try{
+  const response=await fetch(API,{
+   cache:"no-store"
+  });
+
+  if(!response.ok)throw new Error("Unable to load records");
+
+  const data=await response.json();
+  const donations=data.donations||[];
+  const expenses=data.expenses||[];
+
+  const totalDonations=donations.reduce(
+   (sum,item)=>sum+(Number(item.amount)||0),0
+  );
+
+  const totalExpenses=expenses.reduce(
+   (sum,item)=>sum+(Number(item.amount)||0),0
+  );
+
+  document.getElementById("donations").textContent=
+   money(totalDonations);
+
+  document.getElementById("expenses").textContent=
+   money(totalExpenses);
+
+  document.getElementById("balance").textContent=
+   money(totalDonations-totalExpenses);
+
+  renderList("donationList",donations,"donation");
+  renderList("expenseList",expenses,"expense");
+
+  document.getElementById("status").textContent=
+   "✓ Live records updated • "+
+   new Date().toLocaleTimeString("en-IN");
+
+ }catch(error){
+  document.getElementById("status").textContent=
+   "Unable to connect. Retrying automatically...";
+ }
+}
+
+update();
+setInterval(update,10000);
+</script>
+</body>
+</html>
