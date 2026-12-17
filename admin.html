@@ -1,0 +1,524 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fff8ed">
+<title>Narayan Seva Samiti - Admin</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#fff8ed;color:#303447;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:linear-gradient(120deg,#ed7546,#f0ad42);
+ padding:28px 15px;color:white;text-align:center;
+ border-radius:0 0 25px 25px;
+}
+header h1{font-size:27px;margin:0}
+header p{margin:8px 0 0;font-size:14px}
+.container{max-width:850px;margin:20px auto;padding:0 14px}
+.location{text-align:center;color:#777;font-size:13px;margin:15px}
+.location a{color:#d56d37;text-decoration:none}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.card{
+ background:white;padding:17px 7px;border-radius:15px;
+ text-align:center;box-shadow:0 3px 14px #0000000a;
+}
+.card small{display:block;color:#888;font-size:12px}
+.card strong{display:block;font-size:clamp(17px,4vw,23px);margin-top:9px}
+.green{color:#168653}
+.red{color:#d66d42}
+h2{font-size:19px;margin:25px 0 12px}
+.panel{
+ background:white;border-radius:17px;padding:18px;
+ margin-bottom:17px;box-shadow:0 3px 14px #0000000a;
+}
+label{display:block;font-size:13px;font-weight:bold;margin:14px 0 7px}
+input,select,textarea{
+ width:100%;padding:13px;border:1px solid #e3e3e3;
+ border-radius:10px;font-size:15px;background:white;
+ font-family:inherit;
+}
+textarea{min-height:100px;resize:vertical}
+.quick{display:flex;gap:8px;margin-top:9px}
+.quick button{
+ flex:1;background:#fff0dc;color:#ad642d;
+ border:1px solid #f0d5b3;padding:11px 5px;
+ border-radius:9px;font-weight:bold;cursor:pointer;
+}
+.action{
+ width:100%;padding:15px;border:0;border-radius:11px;
+ color:white;font-weight:bold;font-size:15px;
+ margin-top:17px;cursor:pointer;
+}
+.donate{background:linear-gradient(110deg,#168b62,#36ae78)}
+.expense{background:linear-gradient(110deg,#df7545,#f0a052)}
+.action:disabled{opacity:.55}
+#status{
+ padding:13px;border-radius:10px;text-align:center;
+ font-size:13px;background:#edf6ee;color:#32794b;
+ margin:16px 0;overflow-wrap:anywhere;
+}
+.entry{
+ display:flex;justify-content:space-between;gap:12px;
+ padding:13px 2px;border-bottom:1px solid #eee;
+}
+.entry:last-child{border:0}
+.entry p{font-size:12px;color:#888;margin:5px 0;line-height:1.5}
+.entry strong{white-space:nowrap}
+.plus{color:#168653}
+.minus{color:#d66d42}
+.empty{text-align:center;padding:20px;color:#999}
+#voucher{
+ display:none;padding:15px;border-radius:12px;
+ background:#eaf7ed;color:#266c40;font-size:14px;
+ line-height:1.7;margin:15px 0;
+ overflow-wrap:anywhere;
+}
+.hint{font-size:12px;color:#888;line-height:1.5}
+.warning{
+ padding:12px;background:#fff2e7;color:#94592f;
+ border-radius:10px;font-size:12px;line-height:1.6;
+}
+footer{text-align:center;padding:22px;color:#999;font-size:12px}
+@media(max-width:420px){
+ .panel{padding:14px}
+ .cards{gap:6px}
+ .card{padding:14px 4px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h1>Narayan Seva Samiti</h1>
+ <p>Financial Management & Administration</p>
+</header>
+
+<div class="container">
+
+ <div class="location">
+  📍 Kandivali East, Mumbai<br>
+  <a href="tel:+918689999619">☎ +91 8689999619</a>
+ </div>
+
+ <div class="cards">
+  <div class="card">
+   <small>Total Donations</small>
+   <strong class="green" id="totalDonations">₹0</strong>
+  </div>
+  <div class="card">
+   <small>Total Expenses</small>
+   <strong class="red" id="totalExpenses">₹0</strong>
+  </div>
+  <div class="card">
+   <small>Remaining Balance</small>
+   <strong class="green" id="balance">₹0</strong>
+  </div>
+ </div>
+
+ <div id="status">Connecting to the central records...</div>
+
+ <div id="voucher"></div>
+
+ <h2>🔐 Administrator Access</h2>
+ <div class="panel">
+  <label for="password">Admin password</label>
+  <input id="password" type="password"
+   placeholder="Enter your admin password"
+   autocomplete="current-password">
+  <p class="hint">
+   Enter your Cloudflare administrator password.
+   It is sent securely when recording a transaction and
+   is not permanently saved by this page.
+  </p>
+ </div>
+
+ <h2>💚 Donation Received</h2>
+ <div class="panel">
+  <form id="donationForm">
+
+   <label for="donationAmount">Amount (₹)</label>
+   <input id="donationAmount" type="number"
+    min="1" step="1" placeholder="Enter amount" required>
+
+   <div class="quick">
+    <button type="button" data-amount="101">+ ₹101</button>
+    <button type="button" data-amount="251">+ ₹251</button>
+    <button type="button" data-amount="501">+ ₹501</button>
+   </div>
+
+   <label for="donorName">Donor name (optional)</label>
+   <input id="donorName" type="text"
+    maxlength="100" placeholder="Enter donor name">
+
+   <label for="donationMethod">Payment method</label>
+   <select id="donationMethod">
+    <option value="Cash">Cash</option>
+    <option value="UPI">UPI</option>
+    <option value="Bank Transfer">Bank Transfer</option>
+   </select>
+
+   <label for="donationNote">Short note (optional)</label>
+   <textarea id="donationNote" maxlength="500"
+    placeholder="Enter a short note"></textarea>
+
+   <button type="submit" id="donationButton"
+    class="action donate">Record Donation Voucher</button>
+  </form>
+ </div>
+
+ <h2>🧾 Expense Spent</h2>
+ <div class="panel">
+  <form id="expenseForm">
+
+   <label for="expenseAmount">Amount (₹)</label>
+   <input id="expenseAmount" type="number"
+    min="1" step="1" placeholder="Enter amount" required>
+
+   <label for="expenseName">Expense title / Paid to</label>
+   <input id="expenseName" type="text"
+    maxlength="150" placeholder="Enter expense title">
+
+   <label for="expenseMethod">Payment method</label>
+   <select id="expenseMethod">
+    <option value="Cash">Cash</option>
+    <option value="UPI">UPI</option>
+    <option value="Bank Transfer">Bank Transfer</option>
+   </select>
+
+   <label for="expenseNote">Detailed expense note</label>
+   <textarea id="expenseNote" maxlength="2000"
+    placeholder="Explain the expense, its purpose and details..."></textarea>
+
+   <button type="submit" id="expenseButton"
+    class="action expense">Record Expense Voucher</button>
+  </form>
+ </div>
+
+ <h2>📋 Donation History</h2>
+ <div class="panel" id="donationList">
+  <div class="empty">Loading donations...</div>
+ </div>
+
+ <h2>📋 Expense History</h2>
+ <div class="panel" id="expenseList">
+  <div class="empty">Loading expenses...</div>
+ </div>
+
+ <div class="warning">
+  🔒 Public financial transparency:
+  This ledger is publicly accessible through GitHub.
+  Donor phone numbers, account details and sensitive personal
+  information are not collected or published here.
+  Recorded entries cannot be edited or deleted through this page.
+ </div>
+
+</div>
+
+<footer>
+ Narayan Seva Samiti<br>
+ Transparency in Every Rupee ❤️
+</footer>
+
+<script>
+"use strict";
+
+const API =
+ "https://narayan-seva-sync.swastikpackers0123.workers.dev";
+
+let ledger = {
+ donations: [],
+ expenses: [],
+ updatedAt: null
+};
+
+let saving = false;
+
+const $ = id => document.getElementById(id);
+
+function money(amount){
+ return new Intl.NumberFormat("en-IN",{
+  style:"currency",
+  currency:"INR",
+  maximumFractionDigits:0
+ }).format(Number(amount)||0);
+}
+
+function status(message,error=false){
+ $("status").textContent=message;
+ $("status").style.background=error?"#fff0ed":"#edf6ee";
+ $("status").style.color=error?"#b74735":"#32794b";
+}
+
+function validLedger(data){
+ return data &&
+ Array.isArray(data.donations) &&
+ Array.isArray(data.expenses);
+}
+
+async function loadLedger(){
+ const response=await fetch(API+"/data",{
+  cache:"no-store"
+ });
+
+ if(!response.ok){
+  throw new Error("Unable to load the central ledger.");
+ }
+
+ const data=await response.json();
+
+ if(!validLedger(data)){
+  throw new Error("Invalid ledger format.");
+ }
+
+ ledger=data;
+ render();
+ return data;
+}
+
+function render(){
+ const donations=ledger.donations;
+ const expenses=ledger.expenses;
+
+ const received=donations.reduce(
+  (sum,item)=>sum+Number(item.amount),0
+ );
+ const spent=expenses.reduce(
+  (sum,item)=>sum+Number(item.amount),0
+ );
+
+ $("totalDonations").textContent=money(received);
+ $("totalExpenses").textContent=money(spent);
+ $("balance").textContent=money(received-spent);
+
+ renderList("donationList",donations,"donation");
+ renderList("expenseList",expenses,"expense");
+}
+
+function renderList(id,items,type){
+ const box=$(id);
+ box.replaceChildren();
+
+ if(!items.length){
+  const empty=document.createElement("div");
+  empty.className="empty";
+  empty.textContent="No transactions recorded yet.";
+  box.append(empty);
+  return;
+ }
+
+ [...items].reverse().forEach(item=>{
+  const row=document.createElement("div");
+  row.className="entry";
+
+  const details=document.createElement("div");
+
+  const name=document.createElement("b");
+  name.textContent=item.name||
+   (type==="donation"?"Anonymous donor":"Expense");
+
+  const note=document.createElement("p");
+  const date=item.date?new Date(item.date):null;
+  const formattedDate=date&&!isNaN(date.getTime())
+   ?date.toLocaleString("en-IN"):"";
+
+  note.textContent=[
+   item.note||"",
+   item.paymentMethod||"",
+   formattedDate
+  ].filter(Boolean).join(" • ");
+
+  details.append(name,note);
+
+  const amount=document.createElement("strong");
+  amount.className=type==="donation"?"plus":"minus";
+  amount.textContent=
+   (type==="donation"?"+ ":"− ")+money(item.amount);
+
+  row.append(details,amount);
+  box.append(row);
+ });
+}
+
+function newId(){
+ return Date.now()+"-"+Math.random().toString(36).slice(2,10);
+}
+
+async function saveRecord(type,record,button){
+ if(saving)return;
+
+ const password=$("password").value;
+
+ if(!password){
+  status("Please enter your administrator password.",true);
+  $("password").focus();
+  return;
+ }
+
+ saving=true;
+ button.disabled=true;
+ button.textContent="Saving transaction...";
+
+ try{
+  // Get the latest records before adding the transaction.
+  const latest=await loadLedger();
+
+  const nextData={
+   donations:[...latest.donations],
+   expenses:[...latest.expenses]
+  };
+
+  if(type==="donation"){
+   nextData.donations.push(record);
+  }else{
+   nextData.expenses.push(record);
+  }
+
+  const response=await fetch(API+"/save",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    password:password,
+    data:nextData
+   })
+  });
+
+  const result=await response.json();
+
+  if(!response.ok){
+   throw new Error(
+    result.error||
+    "Unable to save. Please check the connection."
+   );
+  }
+
+  await loadLedger();
+
+  $("voucher").style.display="block";
+  $("voucher").replaceChildren();
+
+  const title=document.createElement("b");
+  title.textContent=type==="donation"
+   ?"✓ Donation voucher recorded!"
+   :"✓ Expense voucher recorded!";
+
+  const details=document.createElement("div");
+  details.textContent=
+   "Voucher ID: "+record.id+
+   " | Amount: "+money(record.amount)+
+   " | "+new Date(record.date).toLocaleString("en-IN");
+
+  $("voucher").append(title,details);
+
+  if(type==="donation"){
+   $("donationForm").reset();
+  }else{
+   $("expenseForm").reset();
+  }
+
+  // Keep the password in the input for this open admin session.
+  status("✓ Transaction successfully saved to GitHub!");
+
+  $("voucher").scrollIntoView({
+   behavior:"smooth",block:"center"
+  });
+
+ }catch(error){
+  status(error.message,true);
+ }finally{
+  saving=false;
+  button.disabled=false;
+  button.textContent=type==="donation"
+   ?"Record Donation Voucher"
+   :"Record Expense Voucher";
+ }
+}
+
+$("donationForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ const amount=Number($("donationAmount").value);
+
+ if(!Number.isSafeInteger(amount)||amount<=0){
+  status("Please enter a valid whole-number donation amount.",true);
+  return;
+ }
+
+ const name=$("donorName").value.trim();
+
+ const record={
+  id:"DON-"+newId(),
+  amount:amount,
+  name:name,
+  donorName:name,
+  paymentMethod:$("donationMethod").value,
+  note:$("donationNote").value.trim(),
+  date:new Date().toISOString()
+ };
+
+ await saveRecord(
+  "donation",record,$("donationButton")
+ );
+});
+
+$("expenseForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ const amount=Number($("expenseAmount").value);
+
+ if(!Number.isSafeInteger(amount)||amount<=0){
+  status("Please enter a valid whole-number expense amount.",true);
+  return;
+ }
+
+ const record={
+  id:"EXP-"+newId(),
+  amount:amount,
+  name:$("expenseName").value.trim()||"Expense",
+  paymentMethod:$("expenseMethod").value,
+  note:$("expenseNote").value.trim(),
+  date:new Date().toISOString()
+ };
+
+ await saveRecord(
+  "expense",record,$("expenseButton")
+ );
+});
+
+// Quick donation buttons
+document.querySelectorAll("[data-amount]").forEach(button=>{
+ button.addEventListener("click",()=>{
+  $("donationAmount").value=button.dataset.amount;
+  $("donationAmount").focus();
+ });
+});
+
+// Initial connection
+async function start(){
+ try{
+  await loadLedger();
+  status("✓ Successfully connected to the Samiti ledger.");
+ }catch(error){
+  status(error.message,true);
+ }
+}
+
+start();
+
+// Automatic refresh every 15 seconds.
+setInterval(()=>{
+ if(!saving){
+  loadLedger().catch(()=>{
+   status("Connection unavailable. Retrying...",true);
+  });
+ }
+},15000);
+</script>
+</body>
+</html>
